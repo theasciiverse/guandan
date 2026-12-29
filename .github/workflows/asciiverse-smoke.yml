@@ -1,5 +1,5 @@
 # Installs a release through av and starts it on the six machines hub's smoke
-# test uses and plays a round and its tribute, before the title is in the public catalog. Afterwards
+# test uses and plays a round and its tribute by script, before the title is in the public catalog. Afterwards
 # hub's own smoke workflow does this. By hand: -f tag=v0.8.7-beta.1-av.1
 
 name: asciiverse-smoke
