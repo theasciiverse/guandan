@@ -153,7 +153,10 @@ async def play(cols, rows, seed, rounds):
                 await pilot.press("enter" if game._hand_selected_indices else "p")
                 await pilot.pause()
                 assert len(session.state.history) > events, (game._last_action, look(app, "stuck"))
-            await pilot.pause(0.05)
+            # on a slow machine the end of the round is drawn a little later
+            await until("the end of the round", lambda: any(
+                words in strip.text for strip in app.screen._compositor.render_strips()
+                for words in ("Next round, level", "wins the game")))
             text = look(app, "round over")
             if session.state.match_finished:
                 assert "wins the game" in text, text
