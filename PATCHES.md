@@ -29,6 +29,9 @@ Upstream is in Chinese only.
   many rows as it needs, and pages get closer together, down to 80x24. The game no longer
   asks the terminal to change its size.
 - **Hand**: up and down move between the rows of cards; cards can be clicked.
+- **Level cards** stand between the jokers and the aces in the hand, because that is what
+  they beat; upstream sorts them by their number. In a straight, tube or plate they keep
+  their number's place (`engine/hand.py`, `ui/hand_organizer.py`).
 - **Shift+S**, back to the plain order, works in terminals that send it as a plain S.
 - **End of a round**: the places, the levels and the misses at A are on the table. The
   level A is written A instead of 14.

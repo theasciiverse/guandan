@@ -5,8 +5,8 @@ from collections import Counter
 
 import pytest
 
-from guandan.engine.card import Card, Suit
-from guandan.engine.hand import PatternType, sort_cards
+from guandan.engine.card import RANK_SMALL_JOKER, Card, Suit
+from guandan.engine.hand import PatternType, sort_cards, sort_cards_by_strength
 from guandan.engine.rules.patterns import detect_patterns
 from guandan.engine.state import make_initial_state
 from guandan.ui.hand_organizer import (
@@ -372,3 +372,17 @@ def test_selected_duplicate_occurrence_survives_reorder() -> None:
 
     assert remap_selected_indices((duplicate, other, duplicate), {2},
                                   (duplicate, duplicate, other)) == {1}
+
+
+def test_level_cards_stand_above_the_aces_but_keep_their_place_in_a_straight() -> None:
+    cards = [Card(rank, Suit.SPADES) for rank in (4, 5, 7, 8)]
+    cards += [Card(6, Suit.CLUBS), Card(14, Suit.CLUBS), Card(RANK_SMALL_JOKER, Suit.SMALL_JOKER)]
+    hand = sort_cards_by_strength(cards, 6)
+    assert [card.rank for card in hand] == [RANK_SMALL_JOKER, 6, 14, 8, 7, 5, 4]
+    assert sorted(hand) == sorted(cards)
+    layouts = build_hand_arrangements(hand, Card(6, Suit.HEARTS), 6)
+    straight = next(group for layout in layouts for group in layout.groups
+                    if group.pattern is not None and group.pattern.type == PatternType.STRAIGHT)
+    assert [card.rank for card in straight.cards] == [8, 7, 6, 5, 4]
+    by_rank = next(layout for layout in layouts if layout.kind == "rank")
+    assert [card.rank for card in by_rank.cards] == [card.rank for card in hand]

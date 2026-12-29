@@ -39,6 +39,8 @@ _TYPE_BONUS = {
     PatternType.TRIPLE: 4,
     PatternType.PAIR: 0,
 }
+# In these a level card counts as its number, so it stands there too.
+_RUNS = (PatternType.STRAIGHT, PatternType.PAIR_SEQUENCE, PatternType.TRIPLE_SEQUENCE)
 LayoutKind = Literal["pattern", "rank", "suit", "count"]
 _BEAM_WIDTH = 40
 _BRANCH_WIDTH = 18
@@ -251,6 +253,7 @@ def _layout_from_patterns(
         remaining.subtract(Counter(pattern.cards))
         group_cards = (
             pattern.cards if pattern.type == PatternType.STRAIGHT_FLUSH
+            else tuple(sorted(pattern.cards, key=_card_key, reverse=True)) if pattern.type in _RUNS
             else tuple(sorted(pattern.cards, key=lambda card: positions[card]))
         )
         groups.append(HandGroup(group_cards, pattern_type_label(pattern.type), pattern))

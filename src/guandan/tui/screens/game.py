@@ -21,7 +21,7 @@ from ...engine.events import (
     Pass,
     TurnPlayed,
 )
-from ...engine.hand import Pattern, PatternType, comparison_rank, sort_cards
+from ...engine.hand import Pattern, PatternType, comparison_rank, sort_cards_by_strength
 from ...engine.rules.tributes import apply_tribute_flow
 from ...engine.state import (
     SEAT_NAMES,
@@ -655,7 +655,7 @@ class GameScreen(TurnStateOwner, Screen):
             self._hand_cards[:self._hand_cursor + 1].count(cursor_card) - 1
             if cursor_card is not None else 0
         )
-        base_cards = sort_cards(s.hands[self.human])
+        base_cards = sort_cards_by_strength(s.hands[self.human], s.level)
         self._hand_organizer.sync(
             base_cards, s.wild_card, s.level, hand_id=self.session.game_id
         )
@@ -815,7 +815,7 @@ class GameScreen(TurnStateOwner, Screen):
         if not self._hand_cards:
             partner_cards = self.session.visible_partner_hand()
             if partner_cards:
-                cards = sort_cards(partner_cards)
+                cards = sort_cards_by_strength(partner_cards, self._state().level)
                 max_width = self._hand_row_width()
                 partner_rows: list[str] = []
                 partner_row: list[str] = []

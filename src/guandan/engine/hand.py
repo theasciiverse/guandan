@@ -222,3 +222,9 @@ def sort_hand(h: Hand) -> Hand:
 def sort_cards(cards: Sequence[Card]) -> list[Card]:
     """按从大到小排序：王 > A > K > ... > 2。"""
     return sorted(cards, reverse=True)
+
+
+def sort_cards_by_strength(cards: Sequence[Card], level: int) -> list[Card]:
+    """As sort_cards, but with the level cards between the jokers and the aces,
+    because that is what they beat (Asciiverse)."""
+    return sorted(cards, key=lambda card: (effective_rank(card.rank, level), card), reverse=True)
