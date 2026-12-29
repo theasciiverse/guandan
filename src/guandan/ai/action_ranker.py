@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Sequence
 
+from .profiles import FOLDER
 from ..engine.card import Card
 from ..engine.hand import Pattern, PatternType, comparison_rank, effective_rank
 from ..engine.state import GameState
@@ -23,7 +24,7 @@ from .candidates import is_bomb_pattern
 from .context import PublicTacticalContext
 from .observation import ActorObservation
 
-MODEL_PATH = Path(__file__).with_name("profiles") / "action_ranker_v1.json"
+MODEL_PATH = FOLDER / "action_ranker_v1.json"
 MODEL_SCHEMA = 1
 FEATURE_VERSION = "public-action-interactions-v1"
 _TYPES = tuple(PatternType)

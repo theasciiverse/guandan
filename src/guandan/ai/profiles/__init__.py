@@ -8,6 +8,10 @@ import json
 from pathlib import Path
 from typing import Any, Dict
 
+# In the packaged game this folder can't be guandan/ai/profiles: the program itself is
+# called guandan. asciiverse/build.sh puts it beside the program.
+FOLDER = Path(__file__).parents[3] / "profiles" if "__compiled__" in globals() else Path(__file__).parent
+
 
 def load_profile(name: str) -> Dict[str, Any]:
     """加载 AI 风格配置文件。
@@ -26,7 +30,7 @@ def load_profile(name: str) -> Dict[str, Any]:
         name += ".json"
 
     # 包内路径
-    package_dir = Path(__file__).parent
+    package_dir = FOLDER
     profile_path = package_dir / name
 
     if not profile_path.exists():
@@ -66,4 +70,4 @@ def _validate_profile(profile: Dict[str, Any]) -> None:
         raise ValueError("Profile 'style' must be a dict")
 
 
-__all__ = ["load_profile"]
+__all__ = ["FOLDER", "load_profile"]

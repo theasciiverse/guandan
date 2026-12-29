@@ -12,10 +12,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Sequence
 
+from .profiles import FOLDER
+
 if TYPE_CHECKING:
     from ..engine.state import GameState
 
-MODEL_PATH = Path(__file__).with_name("profiles") / "match_value.json"
+MODEL_PATH = FOLDER / "match_value.json"
 OUTCOMES = tuple((team, place) for team in (0, 1) for place in (2, 3, 4))
 SCORES = (*((level, 0) for level in range(2, 14)), (14, 0), (14, 1), (14, 2))
 
