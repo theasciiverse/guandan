@@ -130,6 +130,8 @@ async def play(cols, rows, seed, rounds):
             while not session.state.finished:
                 await until("my turn", lambda: not game._ai_running and (
                     session.state.finished or session.state.turn_index == 0))
+                # the line of keys is drawn a little later
+                await until("the keys", lambda: "Back" in app.screen._compositor.render_strips()[-1].text)
                 text = look(app, "table")
                 assert "Your hand" in text or "You're out" in text or "is empty" in text, text
                 assert "Leave" in text and "Back" in text.splitlines()[-1], text
