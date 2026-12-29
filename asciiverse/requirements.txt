@@ -1,0 +1,12 @@
+# what the terminal game runs on, at the versions of upstream's uv.lock
+textual==8.2.8
+rich==15.0.0
+pygments==2.20.0
+markdown-it-py==4.2.0
+mdit-py-plugins==0.6.1
+linkify-it-py==2.1.0
+uc-micro-py==2.0.0
+mdurl==0.1.2
+platformdirs==4.11.0
+typing-extensions==4.16.0
+filelock==3.32.0
