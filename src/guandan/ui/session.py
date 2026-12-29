@@ -11,6 +11,7 @@ import random
 import time
 import uuid
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -31,7 +32,7 @@ from ..engine.events import (
 from ..engine.hand import Pattern
 from ..engine.replay import replay_events
 from ..engine.rounds import deal_next_round, set_dealt_round_starter
-from ..engine.rules.patterns import find_complete_pattern
+from ..engine.rules.patterns import detect_patterns, find_complete_pattern
 from ..engine.rules.tributes import (
     TributeFlowResult,
     apply_tribute_flow,
@@ -73,6 +74,7 @@ from .formatting import (
     play_rejection_message,
     rank_value_label,
 )
+from ..lang import plain, tr
 
 
 @dataclass(frozen=True)
@@ -131,6 +133,22 @@ def wild_card_from_hands(level: int, hands: list[list[Card]]) -> Card | None:
     return None
 
 
+def reading_for_table(cards: Sequence[Card], state: GameState) -> Pattern | None:
+    """All these cards as one combination: one that beats the table if there is one,
+    else the strongest. With wild cards 7 7 8 8 ★ ★ is a plate and a tube at once."""
+    strongest = find_complete_pattern(cards, state.wild_card)
+    if strongest is None or not state.table:
+        return strongest
+    top = state.table[-1]
+    if strongest.can_be_played_on(top, level=state.level):
+        return strongest
+    wanted = Counter(cards)
+    for pattern in detect_patterns(cards, state.wild_card):
+        if Counter(pattern.cards) == wanted and pattern.can_be_played_on(top, level=state.level):
+            return pattern
+    return strongest
+
+
 class GameSession:
     """Mutable UI session wrapped around a `GameState`."""
 
@@ -165,7 +183,7 @@ class GameSession:
         self.start_time = time.time()
         self._elapsed_before_start = max(0, elapsed_seconds)
         self.game_saved = False
-        self.last_action = "准备开始"
+        self.last_action = tr("准备开始")
         self.displayed_table_actions: dict[int, tuple[str, Pattern | None]] = {}
         self.last_display_turn: int | None = None
         self._trick_history_key: tuple | None = None
@@ -206,7 +224,7 @@ class GameSession:
             session.game_id = pending["previous_game_id"]
             session.round_index -= 1
             session.game_saved = True
-            session.last_action = "下一局已恢复，请完成贡还牌"
+            session.last_action = tr("下一局已恢复，请完成贡还牌")
             if pending["tribute_started"]:
                 session.begin_next_game_tribute()
         return session
@@ -232,8 +250,7 @@ class GameSession:
                 seed=self.seed,
             )
             self.last_action = (
-                f"第 {self.round_index} 局开始：本局级牌 {rank_value_label(self.state.level)}，"
-                f"{self.tribute_notice()}；{SEAT_NAMES[first_player]}家先手"
+                tr("第 {round_index} 局开始：本局级牌 {rank}，{tribute_notice}；{seat}家先手").format(round_index=self.round_index, rank=rank_value_label(self.state.level), tribute_notice=self.tribute_notice(), seat=SEAT_NAMES[first_player])
             )
         else:
             self.level = self.state.level
@@ -288,37 +305,36 @@ class GameSession:
         pending = self.is_next_game_pending()
         if not events:
             if pending:
-                return "本局贡还牌 · 正在确认，开局前公布结果"
+                return tr("本局贡还牌 · 正在确认，开局前公布结果")
             if self.round_index == 1:
-                return "本局贡还牌 · 首局无需贡还牌"
-            return "本局贡还牌 · 本局没有贡还牌"
+                return tr("本局贡还牌 · 首局无需贡还牌")
+            return tr("本局贡还牌 · 本局没有贡还牌")
 
         resisted = [event for event in events if isinstance(event, TributeResisted)]
         if resisted:
-            players = "、".join(f"{SEAT_NAMES[event.player]}家" for event in resisted)
-            detail = f"{players}抗贡，本局没有换牌"
+            players = tr("、").join(tr("{seat}家").format(seat=SEAT_NAMES[event.player]) for event in resisted)
+            detail = tr("{players}抗贡，本局没有换牌").format(players=players)
             participants = {event.player for event in resisted}
         else:
             actions = []
             participants = set()
             for event in events:
                 if isinstance(event, TributeSent):
-                    verb = "进贡"
+                    verb = tr("进贡")
                 elif isinstance(event, TributeReturned):
-                    verb = "还贡"
+                    verb = tr("还贡")
                 else:
                     continue
                 participants.update((event.from_player, event.to_player))
                 actions.append(
-                    f"{SEAT_NAMES[event.from_player]}家→{SEAT_NAMES[event.to_player]}家"
-                    f"{verb} {card_label(event.card)}"
+                    tr("{seat}家→{seat2}家{verb} {card}").format(seat=SEAT_NAMES[event.from_player], seat2=SEAT_NAMES[event.to_player], verb=verb, card=card_label(event.card))
                 )
-            detail = "；".join(actions)
+            detail = tr("；").join(actions)
 
         if pending:
-            return f"本局贡还牌进行中 · {detail}；待确认最终结果"
-        participation = "你参与了贡还牌" if self.human in participants else "你未参与贡还牌"
-        return f"本局贡还牌 · {detail}；{participation}"
+            return tr("本局贡还牌进行中 · {detail}；待确认最终结果").format(detail=detail)
+        participation = tr("你参与了贡还牌") if self.human in participants else tr("你未参与贡还牌")
+        return tr("本局贡还牌 · {detail}；{participation}").format(detail=detail, participation=participation)
 
     def table_display_actions(
         self,
@@ -429,16 +445,16 @@ class GameSession:
     def play_human_cards(self, selected: list[Card]) -> SessionAction:
         state = self.require_state()
         if state.finished:
-            return SessionAction(False, "本局已经结束")
+            return SessionAction(False, tr("本局已经结束"))
         if state.turn_index != self.human:
-            return SessionAction(False, f"还没轮到你，当前是 {SEAT_NAMES[state.turn_index]}家")
+            return SessionAction(False, tr("还没轮到你，当前是 {seat}家").format(seat=SEAT_NAMES[state.turn_index]))
         if not selected:
-            self.last_action = "未选牌"
+            self.last_action = tr("未选牌")
             return SessionAction(False, self.last_action)
 
-        pattern = find_complete_pattern(selected, state.wild_card)
+        pattern = reading_for_table(selected, state)
         if pattern is None:
-            self.last_action = f"这组牌不是合法牌型：你选 [{cards_text(selected)}]"
+            self.last_action = tr("这组牌不是合法牌型：你选 [{cards}]").format(cards=cards_text(selected))
             return SessionAction(False, self.last_action)
 
         try:
@@ -447,34 +463,34 @@ class GameSession:
             if state.table:
                 self.last_action = play_rejection_message(selected, pattern, state.table[-1], state.level)
             else:
-                self.last_action = f"非法：{exc}"
+                self.last_action = tr("非法：{exc}").format(exc=plain(exc))
             return SessionAction(False, self.last_action)
 
         cards = " ".join(card_label(card) for card in pattern.cards)
-        self.last_action = f"你出牌：{pattern_type_label(pattern.type)} · {cards}"
+        self.last_action = tr("你出牌：{kind} · {cards}").format(kind=pattern_type_label(pattern.type), cards=cards)
         return SessionAction(True, self.last_action)
 
     def pass_human(self) -> SessionAction:
         state = self.require_state()
         if state.finished:
-            return SessionAction(False, "本局已经结束")
+            return SessionAction(False, tr("本局已经结束"))
         if state.turn_index != self.human:
-            return SessionAction(False, f"还没轮到你，当前是 {SEAT_NAMES[state.turn_index]}家")
+            return SessionAction(False, tr("还没轮到你，当前是 {seat}家").format(seat=SEAT_NAMES[state.turn_index]))
         try:
             pass_turn(state, self.human)
         except IllegalPlayError as exc:
-            self.last_action = f"非法：{exc}"
+            self.last_action = tr("非法：{exc}").format(exc=plain(exc))
             return SessionAction(False, self.last_action)
 
-        self.last_action = "你选择过牌"
+        self.last_action = tr("你选择过牌")
         return SessionAction(True, self.last_action)
 
     def hint_for_human(self) -> SessionAction:
         state = self.require_state()
         if state.finished:
-            return SessionAction(False, "本局已经结束")
+            return SessionAction(False, tr("本局已经结束"))
         if state.turn_index != self.human:
-            return SessionAction(False, f"还没轮到你，当前是 {SEAT_NAMES[state.turn_index]}家")
+            return SessionAction(False, tr("还没轮到你，当前是 {seat}家").format(seat=SEAT_NAMES[state.turn_index]))
         state_key = (
             id(state),
             state.turn_index,
@@ -488,7 +504,7 @@ class GameSession:
             seen_cards: set[tuple[tuple[int, int, int], ...]] = set()
             table_top = state.table[-1] if state.table else None
             for detected_pattern in enumerate_legal_patterns(state, self.human):
-                pattern = find_complete_pattern(detected_pattern.cards, state.wild_card)
+                pattern = reading_for_table(detected_pattern.cards, state)
                 if pattern is None:
                     continue
                 if table_top is not None and not pattern.can_be_played_on(
@@ -514,7 +530,7 @@ class GameSession:
             self._hint_index = 0
 
         if not self._hint_candidates:
-            self.last_action = "提示：建议过牌"
+            self.last_action = tr("提示：建议过牌")
             return SessionAction(True, self.last_action)
 
         pattern = self._hint_candidates[self._hint_index]
@@ -522,8 +538,7 @@ class GameSession:
         self._hint_index = (self._hint_index + 1) % len(self._hint_candidates)
         cards = " ".join(card_label(card) for card in pattern.cards)
         self.last_action = (
-            f"提示 {position}/{len(self._hint_candidates)}："
-            f"{pattern_type_label(pattern.type)} · {cards}"
+            tr("提示 {position}/{n_hint_candidates}：{kind} · {cards}").format(position=position, n_hint_candidates=len(self._hint_candidates), kind=pattern_type_label(pattern.type), cards=cards)
         )
         return SessionAction(True, self.last_action, pattern.cards)
 
@@ -537,16 +552,16 @@ class GameSession:
         state = self.require_state()
         if state.finished:
             self.save_finished_if_needed()
-            return SessionAction(False, "本局已经结束")
+            return SessionAction(False, tr("本局已经结束"))
         if state.turn_index == self.human:
-            return SessionAction(False, "轮到你行动")
+            return SessionAction(False, tr("轮到你行动"))
 
         player_before = state.turn_index
         history_len_before = len(state.history)
         try:
             play_or_pass(state, player_before, self.strategy, self.ai_rng)
         except IllegalPlayError as exc:
-            self.last_action = f"AI 错误：{exc}"
+            self.last_action = tr("AI 错误：{exc}").format(exc=exc)
             return SessionAction(False, self.last_action)
 
         self.last_action = self.describe_player_action(player_before, history_len_before)
@@ -561,7 +576,7 @@ class GameSession:
             result = self.step_ai()
             messages.append(result.message)
             state = self.require_state()
-            if not result.ok and "AI 错误" in result.message:
+            if not result.ok and tr("AI 错误") in result.message:
                 break
         return messages
 
@@ -570,10 +585,10 @@ class GameSession:
         for event in reversed(state.history[history_len_before:]):
             if isinstance(event, TurnPlayed) and event.player == player:
                 cards = " ".join(card_label(card) for card in event.pattern.cards)
-                return f"{SEAT_NAMES[player]} 出牌：{pattern_type_label(event.pattern.type)} · {cards}"
+                return tr("{seat} 出牌：{kind} · {cards}").format(seat=SEAT_NAMES[player], kind=pattern_type_label(event.pattern.type), cards=cards)
             if isinstance(event, Pass) and event.player == player:
-                return f"{SEAT_NAMES[player]} 过牌"
-        return f"{SEAT_NAMES[player]} 过牌"
+                return tr("{seat} 过牌").format(seat=SEAT_NAMES[player])
+        return tr("{seat} 过牌").format(seat=SEAT_NAMES[player])
 
     def next_round_level(self, state: GameState | None = None) -> int:
         current = state or self.require_state()
@@ -604,10 +619,10 @@ class GameSession:
         if self._pending_next_game is not None:
             return SessionAction(True, self.last_action)
         if not state.finished:
-            self.last_action = "本局尚未结束，不能开始下一局"
+            self.last_action = tr("本局尚未结束，不能开始下一局")
             return SessionAction(False, self.last_action)
         if state.match_finished:
-            self.last_action = "比赛已经结束，不能开始下一局"
+            self.last_action = tr("比赛已经结束，不能开始下一局")
             return SessionAction(False, self.last_action)
         if not self.save_finished_if_needed():
             return SessionAction(False, self.last_action)
@@ -626,8 +641,7 @@ class GameSession:
             started_at=time.monotonic(),
         )
         self.last_action = (
-            f"第 {self.round_index + 1} 局已发牌：本局级牌 {rank_value_label(next_level)}，"
-            "请查看手牌"
+            tr("第 {x} 局已发牌：本局级牌 {rank}，请查看手牌").format(x=self.round_index + 1, rank=rank_value_label(next_level))
         )
         return SessionAction(True, self.last_action)
 
@@ -635,14 +649,14 @@ class GameSession:
         """Begin tribute only after the newly dealt hands have been displayed."""
         pending = self._pending_next_game
         if pending is None:
-            self.last_action = "请先准备下一局"
+            self.last_action = tr("请先准备下一局")
             return SessionAction(False, self.last_action)
         if pending.preview is not None:
             choice = pending.human_choice
             if choice is not None:
-                verb = "进贡" if choice.kind == "tribute" else "还贡"
-                return SessionAction(True, f"请选择一张牌{verb}", choice.cards)
-            return SessionAction(True, "贡还牌已经准备好")
+                verb = tr("进贡") if choice.kind == "tribute" else tr("还贡")
+                return SessionAction(True, tr("请选择一张牌{verb}").format(verb=verb), choice.cards)
+            return SessionAction(True, tr("贡还牌已经准备好"))
 
         next_state = pending.state
         next_level = next_state.level
@@ -692,34 +706,34 @@ class GameSession:
         pending.preview = preview
         pending.human_choice = human_choice
         if human_choice is not None:
-            verb = "进贡" if human_choice.kind == "tribute" else "还贡"
-            self.last_action = f"请选择一张牌{verb}"
+            verb = tr("进贡") if human_choice.kind == "tribute" else tr("还贡")
+            self.last_action = tr("请选择一张牌{verb}").format(verb=verb)
             return SessionAction(True, self.last_action, human_choice.cards)
-        self.last_action = "下一局已经准备好"
+        self.last_action = tr("下一局已经准备好")
         return SessionAction(True, self.last_action)
 
     def cancel_next_game(self) -> SessionAction:
         """Discard a prepared round and keep displaying the completed round."""
         if self._pending_next_game is None:
-            return SessionAction(False, "没有待确认的下一局")
+            return SessionAction(False, tr("没有待确认的下一局"))
         pending = self._pending_next_game
         # A saved pending round must not survive a deliberate cancellation.
         try:
             if self._save_revision:
                 delete_savegame(expected_game_id=pending.game_id, expected_revision=self._save_revision)
         except OSError as exc:
-            self.last_action = f"取消失败：{exc}"
+            self.last_action = tr("取消失败：{exc}").format(exc=exc)
             return SessionAction(False, self.last_action)
         self._pending_next_game = None
         self._save_revision = 0
-        self.last_action = "已取消开始下一局"
+        self.last_action = tr("已取消开始下一局")
         return SessionAction(True, self.last_action)
 
     def finalize_next_game(self, selected_card: Card | None = None) -> SessionAction:
         """Apply tribute choices and atomically replace the completed round."""
         pending = self._pending_next_game
         if pending is None:
-            self.last_action = "请先准备下一局"
+            self.last_action = tr("请先准备下一局")
             return SessionAction(False, self.last_action)
         if pending.preview is None:
             started = self.begin_next_game_tribute()
@@ -727,7 +741,7 @@ class GameSession:
                 return started
         choice = pending.human_choice
         if selected_card is not None and (choice is None or selected_card not in choice.cards):
-            self.last_action = "所选牌不符合进贡规则"
+            self.last_action = tr("所选牌不符合进贡规则")
             return SessionAction(False, self.last_action)
 
         try:
@@ -755,7 +769,7 @@ class GameSession:
                 return_choices=return_choices,
             )
         except ValueError as exc:
-            self.last_action = f"进贡失败：{exc}"
+            self.last_action = tr("进贡失败：{exc}").format(exc=exc)
             return SessionAction(False, self.last_action)
 
         next_state = pending.state
@@ -776,8 +790,7 @@ class GameSession:
         self.state = next_state
         self._pending_next_game = None
         self.last_action = (
-            f"第 {self.round_index} 局开始：本局级牌 {rank_value_label(next_state.level)}，"
-            f"{self.tribute_notice()}；{SEAT_NAMES[tribute_result.first_player]}家先手"
+            tr("第 {round_index} 局开始：本局级牌 {rank}，{tribute_notice}；{seat}家先手").format(round_index=self.round_index, rank=rank_value_label(next_state.level), tribute_notice=self.tribute_notice(), seat=SEAT_NAMES[tribute_result.first_player])
         )
         return SessionAction(True, self.last_action)
 
@@ -858,7 +871,7 @@ class GameSession:
         except Exception as exc:
             self._last_save_error = exc
             self.game_saved = False
-            self.last_action = f"保存失败：{exc}"
+            self.last_action = tr("保存失败：{exc}").format(exc=exc)
             return False
         self.game_saved = True
         return True
@@ -934,6 +947,6 @@ class GameSession:
         try:
             self.save_unfinished()
         except Exception as exc:
-            self.last_action = f"自动保存失败：{exc}"
+            self.last_action = tr("自动保存失败：{exc}").format(exc=exc)
             return False
         return True
