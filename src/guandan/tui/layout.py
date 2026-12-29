@@ -8,6 +8,9 @@ from typing import Mapping, TextIO
 
 RECOMMENDED_COLUMNS = 140
 RECOMMENDED_LINES = 48
+# from here on the players sit around the table; below it they are lines in it
+FULL_COLUMNS = 118
+FULL_LINES = 46
 MIN_COLUMNS = 118
 MIN_LINES = 40
 

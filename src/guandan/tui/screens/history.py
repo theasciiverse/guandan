@@ -10,6 +10,7 @@ from ...ui.history import HISTORY_COLUMNS, history_entry_cells
 from ...ui.replay import prepare_replay
 from .error import ErrorModal
 from .storage_screen import StorageScreen
+from ...lang import tr
 
 
 class HistoryScreen(StorageScreen):
@@ -47,8 +48,8 @@ class HistoryScreen(StorageScreen):
     """
 
     BINDINGS = [
-        ("r", "replay", "查看回放"),
-        ("escape", "back", "返回"),
+        ("r", "replay", tr("查看回放")),
+        ("escape", "back", tr("返回")),
     ]
 
     def __init__(self) -> None:
@@ -62,24 +63,24 @@ class HistoryScreen(StorageScreen):
 
         if not self._loaded:
             with Center(), Vertical(id="hist-box"):
-                yield Static("📊 历史战绩", id="hist-title")
-                yield Static("读取历史记录中…", id="hist-hint")
-                yield Button("← 返回", id="btn-back")
+                yield Static(tr("📊 历史战绩"), id="hist-title")
+                yield Static(tr("读取历史记录中…"), id="hist-hint")
+                yield Button(tr("← 返回"), id="btn-back")
         elif self._history_error:
             with Center(), Vertical(id="hist-box"):
-                yield Static("📊 历史战绩", id="hist-title")
-                yield Static("无法读取历史记录", id="hist-empty")
+                yield Static(tr("📊 历史战绩"), id="hist-title")
+                yield Static(tr("无法读取历史记录"), id="hist-empty")
                 yield Static(self._history_error, id="hist-hint")
-                yield Button("← 返回", id="btn-back")
+                yield Button(tr("← 返回"), id="btn-back")
         elif not self._history:
             with Center(), Vertical(id="hist-box"):
-                yield Static("📊 历史战绩", id="hist-title")
-                yield Static("暂无对局记录", id="hist-empty")
-                yield Static("完成一局后记录将显示在这里", id="hist-hint")
-                yield Button("← 返回", id="btn-back")
+                yield Static(tr("📊 历史战绩"), id="hist-title")
+                yield Static(tr("暂无对局记录"), id="hist-empty")
+                yield Static(tr("完成一局后记录将显示在这里"), id="hist-hint")
+                yield Button(tr("← 返回"), id="btn-back")
         else:
             with VerticalScroll(id="hist-scroll"):
-                yield Static("📊 历史战绩", id="hist-title")
+                yield Static(tr("📊 历史战绩"), id="hist-title")
                 match_count = len(
                     {
                         entry.get("match_id")
@@ -88,13 +89,13 @@ class HistoryScreen(StorageScreen):
                     }
                 )
                 yield Static(
-                    f"{match_count} 场比赛 · 最近 {len(self._history)} 局记录",
+                    tr("{match_count} 场比赛 · 最近 {n_history} 局记录").format(match_count=match_count, n_history=len(self._history)),
                     id="hist-subtitle",
                 )
                 yield DataTable(id="hist-table")
             with Center():
-                yield Button("R  查看回放", id="btn-replay", variant="primary")
-                yield Button("← 返回", id="btn-back")
+                yield Button(tr("R  查看回放"), id="btn-replay", variant="primary")
+                yield Button(tr("← 返回"), id="btn-back")
 
         yield Footer()
 
@@ -104,7 +105,7 @@ class HistoryScreen(StorageScreen):
         self._start_storage(lambda: load_history_list(limit=20), self._history_loaded)
 
     def _history_loaded(self, payload: object) -> None:
-        data, error = payload if isinstance(payload, tuple) else (None, ValueError("历史结果无效"))
+        data, error = payload if isinstance(payload, tuple) else (None, ValueError(tr("历史结果无效")))
         self._loaded = True
         self._history_error = str(error) if error else ""
         self._history = data if data is not None else []
@@ -117,6 +118,7 @@ class HistoryScreen(StorageScreen):
             table.add_columns(*HISTORY_COLUMNS)
             for entry in self._history:
                 table.add_row(*self._entry_cells(entry))
+            table.focus()
 
     async def recompose(self) -> None:
         await super().recompose()
@@ -136,23 +138,23 @@ class HistoryScreen(StorageScreen):
         if self._storage_busy:
             return
         if not self._history:
-            self.app.push_screen(ErrorModal("暂无可查看的历史战绩。"))
+            self.app.push_screen(ErrorModal(tr("暂无可查看的历史战绩。")))
             return
         table = self.query_one("#hist-table", DataTable)
         row = table.cursor_row
         if not 0 <= row < len(self._history):
-            self.app.push_screen(ErrorModal("请先选择一局历史战绩。"))
+            self.app.push_screen(ErrorModal(tr("请先选择一局历史战绩。")))
             return
         game_id = self._history[row]["game_id"]
         self._start_storage(lambda: prepare_replay(load_history_detail(game_id)), self._replay_loaded)
 
     def _replay_loaded(self, payload: object) -> None:
-        detail, error = payload if isinstance(payload, tuple) else (None, ValueError("回放结果无效"))
+        detail, error = payload if isinstance(payload, tuple) else (None, ValueError(tr("回放结果无效")))
         if error is not None:
-            self.app.push_screen(ErrorModal(str(error), title="无法读取回放"))
+            self.app.push_screen(ErrorModal(str(error), title=tr("无法读取回放")))
             return
         if detail is None:
-            self.app.push_screen(ErrorModal("这局历史记录无法读取。", title="无法读取回放"))
+            self.app.push_screen(ErrorModal(tr("这局历史记录无法读取。"), title=tr("无法读取回放")))
             return
         from .replay import ReplayScreen
 
@@ -160,11 +162,11 @@ class HistoryScreen(StorageScreen):
             history, cursor = detail
             self.app.push_screen(ReplayScreen(history, cursor=cursor))
         except ValueError as exc:
-            self.app.push_screen(ErrorModal(str(exc), title="回放数据无效"))
+            self.app.push_screen(ErrorModal(str(exc), title=tr("回放数据无效")))
         except Exception as exc:  # pragma: no cover - defensive: never kill the app
             # An exception escaping a Textual message handler exits the whole
             # app, so a single bad history record must not propagate.
-            self.app.push_screen(ErrorModal(f"回放打开失败：{exc}", title="回放数据无效"))
+            self.app.push_screen(ErrorModal(tr("回放打开失败：{exc}").format(exc=exc), title=tr("回放数据无效")))
 
     def action_back(self) -> None:
         self.app.pop_screen()

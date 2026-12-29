@@ -11,6 +11,7 @@ from textual.widgets import Button, Static
 
 from ...engine.card import Card
 from ...ui.formatting import card_label
+from ...lang import tr
 
 
 class ConfirmModal(ModalScreen[str]):
@@ -31,7 +32,7 @@ class ConfirmModal(ModalScreen[str]):
     .confirm-action { width: 100%; margin-top: 1; }
     """
 
-    BINDINGS = [("escape", "cancel", "取消")]
+    BINDINGS = [("escape", "cancel", tr("取消"))]
 
     def __init__(
         self,
@@ -85,25 +86,28 @@ class TributeChoiceModal(ModalScreen[Card | None]):
     #tribute-cancel { width: 100%; margin-top: 1; }
     """
 
-    BINDINGS = [("escape", "cancel", "取消")]
+    BINDINGS = [("escape", "cancel", tr("取消"))]
 
     def __init__(self, kind: str, cards: Sequence[Card]) -> None:
         super().__init__()
         self._kind = kind
-        self._cards = tuple(cards)
+        self._cards = tuple(sorted(cards, key=lambda card: (card.rank, card.suit)))
 
     def compose(self) -> ComposeResult:
-        verb = "进贡" if self._kind == "tribute" else "还贡"
+        verb = tr("进贡") if self._kind == "tribute" else tr("还贡")
         with Vertical(id="tribute-choice-box"):
-            yield Static(f"选择{verb}牌", id="tribute-choice-title")
-            with VerticalScroll(id="tribute-choice-list"):
+            yield Static(tr("选择{verb}牌").format(verb=verb), id="tribute-choice-title")
+            with VerticalScroll(id="tribute-choice-list", can_focus=False):
                 for index, card in enumerate(self._cards):
                     yield Button(
                         card_label(card),
                         id=f"tribute-card-{index}",
                         classes="tribute-card",
                     )
-            yield Button("取消", id="tribute-cancel")
+            yield Button(tr("取消"), id="tribute-cancel")
+
+    def on_mount(self) -> None:
+        self.query(".tribute-card").first().focus()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         button_id = event.button.id or ""

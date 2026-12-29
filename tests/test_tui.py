@@ -815,7 +815,7 @@ def test_tui_current_pass_order_ignores_previous_tricks() -> None:
         )
 
         app = GuandanApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(140, 48)) as pilot:
             screen = GameScreen(difficulty=0, existing_state=state)
             app.push_screen(screen)
             await pilot.pause()
@@ -856,7 +856,7 @@ def test_table_display_renders_all_seat_actions_in_current_trick() -> None:
         )
 
         app = GuandanApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(140, 48)) as pilot:
             screen = GameScreen(difficulty=0, existing_state=state)
             app.push_screen(screen)
             await pilot.pause()
@@ -895,7 +895,7 @@ def test_table_display_clears_only_current_player_previous_action() -> None:
         )
 
         app = GuandanApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(140, 48)) as pilot:
             screen = GameScreen(difficulty=0, existing_state=state)
             app.push_screen(screen)
             await pilot.pause()

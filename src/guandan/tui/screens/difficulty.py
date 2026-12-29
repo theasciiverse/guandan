@@ -10,6 +10,7 @@ from textual.widgets import Button, Footer, Header, Static
 
 from ...engine.card import RANK_2
 from ...ui.content import DIFFICULTIES
+from ...lang import english, tr
 
 
 class DifficultySelectScreen(Screen):
@@ -117,12 +118,12 @@ class DifficultySelectScreen(Screen):
     """
 
     BINDINGS = [
-        ("1", "select_0", "新手"),
-        ("2", "select_1", "进阶"),
-        ("3", "select_2", "高手"),
-        ("4", "select_3", "职业"),
-        ("5", "select_4", "戴长胜"),
-        ("escape", "back", "返回"),
+        ("1", "select_0", tr("新手")),
+        ("2", "select_1", tr("进阶")),
+        ("3", "select_2", tr("高手")),
+        ("4", "select_3", tr("职业")),
+        ("5", "select_4", tr("戴长胜")),
+        ("escape", "back", tr("返回")),
     ]
 
     def __init__(self, previous_level: int = RANK_2) -> None:
@@ -135,21 +136,21 @@ class DifficultySelectScreen(Screen):
         with Center(id="diff-center"):
             with Horizontal(id="diff-shell"):
                 with Vertical(id="diff-summary"):
-                    yield Static("AI 难度", id="diff-title")
-                    yield Static("选择本局对手强度", id="diff-sub")
+                    yield Static(tr("AI 难度"), id="diff-title")
+                    yield Static(tr("选择本局对手强度"), id="diff-sub")
                     with Vertical(id="level-card"):
-                        yield Static("本局级牌", id="level-title")
+                        yield Static(tr("本局级牌"), id="level-title")
                         yield Static(str(self.previous_level), id="level-value")
-                    yield Static("难度越高，AI 越重视牌型结构、协作和残局搜索。", id="diff-note")
+                    yield Static(tr("难度越高，AI 越重视牌型结构、协作和残局搜索。"), id="diff-note")
                 with Vertical(id="diff-options"):
-                    yield Static("选择档位", id="option-title")
+                    yield Static(tr("选择档位"), id="option-title")
                     for i, (name, desc) in enumerate(DIFFICULTIES, start=1):
                         yield Button(
-                            f"{i}  {name:<4}  {desc}",
+                            f"{i}  {name:<12}  {desc:<24}" if english() else f"{i}  {name:<4}  {desc}",
                             id=f"btn-diff-{i}",
                             classes="difficulty-button",
                         )
-                    yield Button("返回", id="btn-back", variant="default")
+                    yield Button(tr("返回"), id="btn-back", variant="default")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -189,10 +190,10 @@ class DifficultySelectScreen(Screen):
         try:
             make_strategy(difficulty)
         except AINotImplementedError as e:
-            self.app.push_screen(ErrorModal(str(e), title="AI 档位未上线"))
+            self.app.push_screen(ErrorModal(str(e), title=tr("AI 档位未上线")))
             return
         screen = GameScreen(
             difficulty=difficulty,
             level=self.previous_level,
         )
-        self.app.push_screen(screen)
+        self.app.switch_screen(screen)  # leaving the table goes to the menu

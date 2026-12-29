@@ -11,6 +11,7 @@ from ...engine.state import SEAT_NAMES, IllegalPlayError
 from ...ui.formatting import card_label
 from ...ui.history import history_statistics_text
 from ...ui.replay import ReplayCursor, replay_event_text, replay_state_text
+from ...lang import tr
 
 
 class ReplayScreen(Screen):
@@ -53,17 +54,17 @@ class ReplayScreen(Screen):
         border: tall #344237;
     }
     #replay-controls { height: 3; }
-    #replay-controls Button { width: 18; margin: 0 1; }
+    #replay-controls Button { width: 13; min-width: 13; margin: 0 1; }
     #btn-replay-back { width: 28; margin-top: 1; }
     """
 
     BINDINGS = [
-        ("left", "previous", "上一步"),
-        ("right", "next", "下一步"),
-        ("home", "first", "首步"),
-        ("end", "last", "末步"),
-        ("space", "toggle_auto", "自动播放"),
-        ("escape", "back", "返回战绩"),
+        ("left", "previous", tr("上一步")),
+        ("right", "next", tr("下一步")),
+        ("home", "first", tr("首步")),
+        ("end", "last", tr("末步")),
+        ("space", "toggle_auto", tr("自动播放")),
+        ("escape", "back", tr("返回战绩")),
     ]
 
     def __init__(self, history: dict, *, cursor: ReplayCursor | None = None) -> None:
@@ -86,21 +87,21 @@ class ReplayScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
         with Vertical(id="replay-shell"):
-            yield Static("🔁 对局回放", id="replay-title")
+            yield Static(tr("🔁 对局回放"), id="replay-title")
             yield Static("", id="replay-meta")
             yield Static("", id="replay-state")
             yield Static("", id="replay-table")
-            with VerticalScroll(id="replay-scroll"):
+            with VerticalScroll(id="replay-scroll", can_focus=False):  # else it takes Home, End and the arrows
                 yield Static("", id="replay-timeline")
             with Center():
                 with Horizontal(id="replay-controls"):
-                    yield Button("首步", id="btn-replay-first")
-                    yield Button("上一步", id="btn-replay-previous")
-                    yield Button("自动播放", id="btn-replay-auto")
-                    yield Button("下一步", id="btn-replay-next", variant="primary")
-                    yield Button("末步", id="btn-replay-last")
+                    yield Button(tr("首步"), id="btn-replay-first")
+                    yield Button(tr("上一步"), id="btn-replay-previous")
+                    yield Button(tr("自动播放"), id="btn-replay-auto")
+                    yield Button(tr("下一步"), id="btn-replay-next", variant="primary")
+                    yield Button(tr("末步"), id="btn-replay-last")
             with Center():
-                yield Button("← 返回战绩", id="btn-replay-back")
+                yield Button(tr("← 返回战绩"), id="btn-replay-back")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -169,20 +170,18 @@ class ReplayScreen(Screen):
     def _refresh(self) -> None:
         state = self._cursor.state
         self.query_one("#replay-meta", Static).update(
-            f"{self._history.get('played_at', '-')[:19]} · "
-            f"第 {self._event_index + 1} / {len(self._events)} 个事件\n"
-            f"{history_statistics_text(self._history)}"
+            tr("{played_at} · 第 {x} / {n_events} 个事件\n{history_statistics_text}").format(played_at=self._history.get('played_at', '-')[:19].replace("T", " "), x=self._event_index + 1, n_events=len(self._events), history_statistics_text=history_statistics_text(self._history))
         )
         self.query_one("#replay-state", Static).update(replay_state_text(state))
         hands = []
         for seat, cards in enumerate(state.hands):
-            card_text = " ".join(card_label(card) for card in cards) or "已出完"
-            hands.append(f"{SEAT_NAMES[seat]}家 {len(cards):2d} 张 | {card_text}")
-        table_text = "等待先手"
+            card_text = " ".join(card_label(card) for card in cards) or tr("已出完")
+            hands.append(tr("{seat}家 {n_cards:2d} 张 | {card_text}").format(seat=SEAT_NAMES[seat], n_cards=len(cards), card_text=card_text))
+        table_text = tr("等待先手")
         if state.table:
             table_text = " ".join(card_label(card) for card in state.table[-1].cards)
         self.query_one("#replay-table", Static).update(
-            "四家手牌\n" + "\n".join(hands) + f"\n当前桌面 | {table_text}"
+            tr("四家手牌\n") + "\n".join(hands) + tr("\n当前桌面 | {table_text}").format(table_text=table_text)
         )
         timeline = "\n".join(
             f"{'▶' if index == self._event_index else ' '} {index + 1:>3}. "
@@ -190,12 +189,15 @@ class ReplayScreen(Screen):
             for index, event in enumerate(self._events)
         )
         self.query_one("#replay-timeline", Static).update(timeline)
+        self.call_after_refresh(
+            self.query_one("#replay-scroll").scroll_to, y=max(0, self._event_index - 2), animate=False
+        )
         self.query_one("#btn-replay-first", Button).disabled = self._event_index == 0
         self.query_one("#btn-replay-previous", Button).disabled = self._event_index == 0
         self.query_one("#btn-replay-next", Button).disabled = self._event_index == len(self._events) - 1
         self.query_one("#btn-replay-last", Button).disabled = self._event_index == len(self._events) - 1
         self.query_one("#btn-replay-auto", Button).label = (
-            "暂停" if self._autoplay else "自动播放"
+            tr("暂停") if self._autoplay else tr("自动播放")
         )
 
 
