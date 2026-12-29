@@ -18,6 +18,7 @@ from typing import Any, TypeVar
 from .jsonio import write_json_atomic
 from .locking import storage_lock
 from .paths import get_profile_path
+from ..lang import tr
 
 PROFILE_VERSION = "3.0"
 _ResultT = TypeVar("_ResultT")
@@ -96,7 +97,7 @@ def _quarantine_corrupt_profile(path: Path, reason: str) -> Path | None:
             os.replace(path, target)
         except OSError:
             return None
-        _report_profile_error(f"{reason}；原文件已备份为 {target.name}")
+        _report_profile_error(tr("{reason}；原文件已备份为 {name}").format(reason=reason, name=target.name))
         return target
     return None
 
@@ -129,8 +130,8 @@ def _load_profile_unlocked(path: Path) -> dict[str, Any]:
         raise
     except (json.JSONDecodeError, UnicodeDecodeError):
         # Unparseable file: preserve it instead of overwriting it later.
-        if _quarantine_corrupt_profile(path, "配置文件无法解析") is None:
-            raise OSError("无法备份损坏配置，已停止写入") from None
+        if _quarantine_corrupt_profile(path, tr("配置文件无法解析")) is None:
+            raise OSError(tr("无法备份损坏配置，已停止写入")) from None
         return copy.deepcopy(DEFAULT_PROFILE)
 
     try:
@@ -138,14 +139,14 @@ def _load_profile_unlocked(path: Path) -> dict[str, Any]:
     except (KeyError, TypeError, ValueError) as exc:
         # Preserve the original before falling back from a structurally invalid
         # profile. Recoverable counters are normalized separately below.
-        if _quarantine_corrupt_profile(path, f"配置内容异常（{exc}）") is None:
-            raise OSError("无法备份损坏配置，已停止写入") from exc
+        if _quarantine_corrupt_profile(path, tr("配置内容异常（{exc}）").format(exc=exc)) is None:
+            raise OSError(tr("无法备份损坏配置，已停止写入")) from exc
         return copy.deepcopy(DEFAULT_PROFILE)
     original_statistics = copy.deepcopy(profile["statistics"])
     _validate_profile_statistics(profile)
     if original_statistics != profile["statistics"]:
-        if _quarantine_corrupt_profile(path, "统计字段异常，已修复") is None:
-            raise OSError("无法备份异常统计，已停止写入")
+        if _quarantine_corrupt_profile(path, tr("统计字段异常，已修复")) is None:
+            raise OSError(tr("无法备份异常统计，已停止写入"))
         write_json_atomic(path, profile)
     return profile
 

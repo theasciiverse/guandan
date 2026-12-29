@@ -7,22 +7,23 @@ from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Static
 
 from ...ui.content import GAME_RULES_TEXT, TUI_CONTROLS_TEXT
+from ...lang import CONTROLS, RULES, english, tr
 
 
 class RuleScreen(Screen):
     """规则说明屏。"""
 
     BINDINGS = [
-        ("escape", "back", "返回"),
+        ("escape", "back", tr("返回")),
     ]
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
         with Center(), Vertical(id="rule-box"):
-            yield Static("📜 掼蛋规则", id="rule-title")
+            yield Static(tr("📜 掼蛋规则"), id="rule-title")
             with VerticalScroll(id="rule-scroll"):
-                yield Static(f"{GAME_RULES_TEXT}\n{TUI_CONTROLS_TEXT}")
-            yield Button("← 返回", id="btn-back")
+                yield Static(f"{RULES}\n{CONTROLS}" if english() else f"{GAME_RULES_TEXT}\n{TUI_CONTROLS_TEXT}")
+            yield Button(tr("← 返回"), id="btn-back")
         yield Footer()
 
     def on_mount(self) -> None:

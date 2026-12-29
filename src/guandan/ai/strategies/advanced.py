@@ -5,6 +5,7 @@ from ...engine.hand import Pattern
 from ...engine.state import GameState, is_teammate
 from ...engine.trick import current_top_player
 from ..tactics import select_heuristic_action
+from ...lang import tr
 
 
 def _teammate_winning(state: GameState, player: int) -> bool:
@@ -14,7 +15,7 @@ def _teammate_winning(state: GameState, player: int) -> bool:
 
 
 class AdvancedStrategy:
-    name = "高手"
+    name = tr("高手")
     difficulty = 2
     uses_stochastic_pass = False
 

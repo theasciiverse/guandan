@@ -11,6 +11,7 @@ from typing import Dict, Protocol
 
 from ..engine.hand import Pattern
 from ..engine.state import GameState
+from ..lang import tr
 
 
 class AIStrategy(Protocol):
@@ -35,6 +36,11 @@ class AIStrategy(Protocol):
         ...
 
 
+def difficulty_label(difficulty: object) -> str:
+    """The name of a level kept as a number in saves and records."""
+    return DIFFICULTY_NAMES.get(difficulty, str(difficulty)) if type(difficulty) is int else str(difficulty)
+
+
 class AINotImplementedError(NotImplementedError):
     """请求的 AI 档位尚未实现。"""
 
@@ -51,11 +57,11 @@ _STRATEGIES: Dict[int, str] = {
 
 # 档位 → 人类可读名（与 `tui/screens/difficulty.py` 的 DIFFICULTIES 保持一致）
 DIFFICULTY_NAMES: Dict[int, str] = {
-    0: "新手",
-    1: "进阶",
-    2: "高手",
-    3: "职业",
-    4: "戴长胜",
+    0: tr("新手"),
+    1: tr("进阶"),
+    2: tr("高手"),
+    3: tr("职业"),
+    4: tr("戴长胜"),
 }
 
 
@@ -63,7 +69,7 @@ def make_strategy(difficulty: int) -> AIStrategy:
     """档位 → 策略实例。所有档位已实现。"""
     if difficulty not in _STRATEGIES:
         raise AINotImplementedError(
-            f"AI 档 {difficulty} ({DIFFICULTY_NAMES.get(difficulty, '?')}) 不存在"
+            tr("AI 档 {difficulty} ({get}) 不存在").format(difficulty=difficulty, get=DIFFICULTY_NAMES.get(difficulty, '?'))
         )
     path = _STRATEGIES[difficulty]
     mod_name, _, cls_name = path.rpartition(".")

@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Lock
 
 from filelock import FileLock, Timeout
+from ..lang import tr
 
 LOCK_TIMEOUT_SECONDS = 5.0
 
@@ -49,8 +50,8 @@ def _holder_hint(resource: Path, blocked_thread: int) -> str:
     ]
     if others:
         names = ", ".join(sorted({thread.name for thread in others})[:3])
-        return f"本程序内其他线程正在写入 {resource.name}（{names}）"
-    return f"存储正在被另一个掼蛋进程使用：{resource.name}"
+        return tr("本程序内其他线程正在写入 {name}（{names}）").format(name=resource.name, names=names)
+    return tr("存储正在被另一个掼蛋进程使用：{name}").format(name=resource.name)
 
 
 @contextmanager
@@ -64,8 +65,7 @@ def storage_lock(resource: Path) -> Iterator[None]:
             yield
     except Timeout as exc:
         raise StorageBusyError(
-            f"{_holder_hint(resource, blocked_thread)}"
-            f"（等待 {LOCK_TIMEOUT_SECONDS:.0f} 秒后超时）"
+            tr("{holder_hint}（等待 {lock_timeout_seconds:.0f} 秒后超时）").format(holder_hint=_holder_hint(resource, blocked_thread), lock_timeout_seconds=LOCK_TIMEOUT_SECONDS)
         ) from exc
 
 

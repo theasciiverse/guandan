@@ -5,6 +5,7 @@ from textual.app import ComposeResult
 from textual.containers import Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Button, Static
+from ...lang import tr
 
 
 class ErrorModal(ModalScreen):
@@ -32,11 +33,11 @@ class ErrorModal(ModalScreen):
     """
 
     BINDINGS = [
-        ("escape", "close", "关闭"),
-        ("enter", "close", "关闭"),
+        ("escape", "close", tr("关闭")),
+        ("enter", "close", tr("关闭")),
     ]
 
-    def __init__(self, message: str, *, title: str = "提示") -> None:
+    def __init__(self, message: str, *, title: str = tr("提示")) -> None:
         super().__init__()
         self._message = message
         self._title = title

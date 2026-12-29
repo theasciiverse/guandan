@@ -7,6 +7,7 @@ from textual.widgets import Button, Footer, Header, Static
 
 from ...storage import consume_profile_error
 from .storage_screen import StorageScreen
+from ...lang import tr
 
 
 class MainMenuScreen(StorageScreen):
@@ -128,12 +129,12 @@ class MainMenuScreen(StorageScreen):
     """
 
     BINDINGS = [
-        ("1", "new_game", "开始新局"),
-        ("2", "load_save", "继续上次的牌局"),
-        ("3", "history", "历史战绩"),
-        ("4", "rules", "规则说明"),
-        ("5", "quit", "退出"),
-        ("q", "quit", "退出"),
+        ("1", "new_game", tr("开始新局")),
+        ("2", "load_save", tr("继续上次的牌局")),
+        ("3", "history", tr("历史战绩")),
+        ("4", "rules", tr("规则说明")),
+        ("5", "quit", tr("退出")),
+        ("q", "quit", tr("退出")),
     ]
 
     def __init__(self) -> None:
@@ -147,24 +148,24 @@ class MainMenuScreen(StorageScreen):
         with Center(id="home-center"):
             with Horizontal(id="home-shell"):
                 with Vertical(id="brand-panel"):
-                    yield Static("掼蛋", id="title")
-                    yield Static("本地四人牌局", id="subtitle")
+                    yield Static(tr("掼蛋"), id="title")
+                    yield Static(tr("本地四人牌局"), id="subtitle")
                     with Vertical(id="seat-card"):
-                        yield Static("座位", id="seat-title")
-                        yield Static("        西\n\n南              北\n\n        东", id="seat-map")
-                        yield Static("你默认坐东，队友在西", id="table-note")
-                    yield Static("逆时针行牌 · 双副牌 · 逢人配", id="rule-strip")
+                        yield Static(tr("座位"), id="seat-title")
+                        yield Static(tr("        西\n\n南              北\n\n        东"), id="seat-map")
+                        yield Static(tr("你默认坐东，队友在西"), id="table-note")
+                    yield Static(tr("逆时针行牌 · 双副牌 · 逢人配"), id="rule-strip")
                 with Vertical(id="action-panel"):
-                    yield Static("牌局大厅", id="action-title")
+                    yield Static(tr("牌局大厅"), id="action-title")
                     notice = consume_profile_error()
                     if notice:
-                        yield Static(f"⚠ 玩家数据异常：{notice}", id="storage-warning")
-                    yield Button("1  开始新局", id="btn-new", variant="primary", classes="menu-button")
-                    yield Button("2  继续上次的牌局", id="btn-load", classes="menu-button")
-                    yield Button("3  历史战绩", id="btn-history", classes="menu-button")
-                    yield Button("4  规则说明", id="btn-rules", classes="menu-button")
-                    yield Button("5  退出", id="btn-quit", variant="error", classes="menu-button")
-                    yield Static("选择后进入对应页面", id="status-line")
+                        yield Static(tr("⚠ 玩家数据异常：{notice}").format(notice=notice), id="storage-warning")
+                    yield Button(tr("1  开始新局"), id="btn-new", variant="primary", classes="menu-button")
+                    yield Button(tr("2  继续上次的牌局"), id="btn-load", classes="menu-button")
+                    yield Button(tr("3  历史战绩"), id="btn-history", classes="menu-button")
+                    yield Button(tr("4  规则说明"), id="btn-rules", classes="menu-button")
+                    yield Button(tr("5  退出"), id="btn-quit", variant="error", classes="menu-button")
+                    yield Static(tr("选择后进入对应页面"), id="status-line")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -195,9 +196,9 @@ class MainMenuScreen(StorageScreen):
     def _existing_loaded(self, payload: object) -> None:
         from .confirm import ConfirmModal
         from .error import ErrorModal
-        data, error = payload if isinstance(payload, tuple) else (None, ValueError("存档结果无效"))
+        data, error = payload if isinstance(payload, tuple) else (None, ValueError(tr("存档结果无效")))
         if error:
-            self.app.push_screen(ErrorModal(str(error), title="无法检查存档"))
+            self.app.push_screen(ErrorModal(str(error), title=tr("无法检查存档")))
             return
         has_save, savegame = data
         if has_save:
@@ -208,12 +209,12 @@ class MainMenuScreen(StorageScreen):
             self._conflict_revision = savegame.get("revision", 0) if savegame else None
             self.app.push_screen(
                 ConfirmModal(
-                    "已有未完成存档",
-                    "继续旧存档、覆盖并开始新局，或取消？",
+                    tr("已有未完成存档"),
+                    tr("继续旧存档、覆盖并开始新局，或取消？"),
                     (
-                        ("continue", "继续旧存档", "primary"),
-                        ("overwrite", "覆盖并开始新局", "error"),
-                        ("cancel", "取消", "default"),
+                        ("continue", tr("继续旧存档"), "primary"),
+                        ("overwrite", tr("覆盖并开始新局"), "error"),
+                        ("cancel", tr("取消"), "default"),
                     ),
                 ),
                 self._resolve_new_game_conflict,
@@ -233,10 +234,10 @@ class MainMenuScreen(StorageScreen):
                                                    expected_revision=revision), self._existing_deleted)
 
     def _existing_deleted(self, payload: object) -> None:
-        _, error = payload if isinstance(payload, tuple) else (None, ValueError("存档结果无效"))
+        _, error = payload if isinstance(payload, tuple) else (None, ValueError(tr("存档结果无效")))
         if error:
             from .error import ErrorModal
-            self.app.push_screen(ErrorModal(str(error), title="无法覆盖存档"))
+            self.app.push_screen(ErrorModal(str(error), title=tr("无法覆盖存档")))
         else:
             self._open_difficulty()
 

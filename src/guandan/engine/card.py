@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import IntEnum
+from ..lang import tr
 
 
 class Suit(IntEnum):
@@ -44,12 +45,12 @@ class Suit(IntEnum):
 
 
 _SUIT_CN = {
-    Suit.SMALL_JOKER: "小王",
-    Suit.BIG_JOKER: "大王",
-    Suit.HEARTS: "红桃",
-    Suit.DIAMONDS: "方块",
-    Suit.SPADES: "黑桃",
-    Suit.CLUBS: "梅花",
+    Suit.SMALL_JOKER: tr("小王"),
+    Suit.BIG_JOKER: tr("大王"),
+    Suit.HEARTS: tr("红桃"),
+    Suit.DIAMONDS: tr("方块"),
+    Suit.SPADES: tr("黑桃"),
+    Suit.CLUBS: tr("梅花"),
 }
 
 _SUIT_SYMBOL = {

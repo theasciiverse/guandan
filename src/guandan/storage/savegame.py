@@ -34,6 +34,7 @@ from .jsonio import _fsync_directory, write_json_atomic
 from .locking import storage_lock
 from .paths import get_savegame_path, validate_game_id
 from .serialization import deserialize_events, serialize_events
+from ..lang import tr
 
 SAVEGAME_VERSION = "4.0"
 
@@ -43,7 +44,7 @@ class SaveConflictError(OSError):
 
     def __init__(self, recovery_path: Path) -> None:
         self.recovery_path = recovery_path
-        super().__init__(f"存档已被其他会话更新，未覆盖。当前进度已另存至 {recovery_path}")
+        super().__init__(tr("存档已被其他会话更新，未覆盖。当前进度已另存至 {recovery_path}").format(recovery_path=recovery_path))
 
 
 def save_game(

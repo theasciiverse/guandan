@@ -17,12 +17,13 @@ from ..mcts.endgame_solver import UNSOLVED, EndgameSearchResult, solve_endgame
 from ..mcts.information_set import ActionStatistics, SearchStyle
 from ..profiles import load_profile
 from .professional import ProfessionalStrategy
+from ...lang import tr
 
 
 class DaiChangshengStrategy(ProfessionalStrategy):
     """戴长胜风格 AI：高预算根评估、残局搜索与风格先验。"""
 
-    name = "戴长胜"
+    name = tr("戴长胜")
     difficulty = 4
 
     def __init__(

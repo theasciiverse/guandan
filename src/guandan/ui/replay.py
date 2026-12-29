@@ -17,6 +17,7 @@ from ..engine.events import (
 from ..engine.replay import replay_event_states
 from ..engine.state import CURRENT_RULESET_VERSION, SEAT_NAMES, GameState, IllegalPlayError
 from .formatting import card_label, pattern_type_label, rank_value_label
+from ..lang import tr
 
 
 class ReplayCursor:
@@ -41,7 +42,7 @@ class ReplayCursor:
 def prepare_replay(history: dict | None) -> tuple[dict, ReplayCursor]:
     """Read/validate in a worker; navigation receives an already built timeline."""
     if history is None or not history.get("events"):
-        raise ValueError("这局历史记录无法读取。")
+        raise ValueError(tr("这局历史记录无法读取。"))
     try:
         cursor = ReplayCursor(list(history["events"]), ruleset_version=history.get("ruleset_version", 1))
     except (IllegalPlayError, ValueError) as exc:
@@ -52,32 +53,32 @@ def prepare_replay(history: dict | None) -> tuple[dict, ReplayCursor]:
 def replay_event_text(event: Event) -> str:
     """Format one persisted event for a compact replay timeline."""
     if isinstance(event, ShuffleDeal):
-        return f"发牌 · 级牌 {rank_value_label(event.level)} · {SEAT_NAMES[event.first_player]}家先手"
+        return tr("发牌 · 级牌 {rank} · {seat}家先手").format(rank=rank_value_label(event.level), seat=SEAT_NAMES[event.first_player])
     if isinstance(event, TurnPlayed):
         cards = " ".join(card_label(card, include_symbol=False) for card in event.pattern.cards)
-        return f"{SEAT_NAMES[event.player]}家出 {pattern_type_label(event.pattern.type)} · {cards}"
+        return tr("{seat}家出 {kind} · {cards}").format(seat=SEAT_NAMES[event.player], kind=pattern_type_label(event.pattern.type), cards=cards)
     if isinstance(event, Pass):
-        return f"{SEAT_NAMES[event.player]}家过牌"
+        return tr("{seat}家过牌").format(seat=SEAT_NAMES[event.player])
     if isinstance(event, Claim):
-        return f"{SEAT_NAMES[event.player]}家报 {event.count} 张"
+        return tr("{seat}家报 {count} 张").format(seat=SEAT_NAMES[event.player], count=event.count)
     if isinstance(event, TributeSent):
-        return f"{SEAT_NAMES[event.from_player]}家进贡 {card_label(event.card)} 给 {SEAT_NAMES[event.to_player]}家"
+        return tr("{seat}家进贡 {card} 给 {seat2}家").format(seat=SEAT_NAMES[event.from_player], card=card_label(event.card), seat2=SEAT_NAMES[event.to_player])
     if isinstance(event, TributeReturned):
-        return f"{SEAT_NAMES[event.from_player]}家还贡 {card_label(event.card)} 给 {SEAT_NAMES[event.to_player]}家"
+        return tr("{seat}家还贡 {card} 给 {seat2}家").format(seat=SEAT_NAMES[event.from_player], card=card_label(event.card), seat2=SEAT_NAMES[event.to_player])
     if isinstance(event, TributeResisted):
-        return f"{SEAT_NAMES[event.player]}家抗贡"
+        return tr("{seat}家抗贡").format(seat=SEAT_NAMES[event.player])
     if isinstance(event, Drift):
-        return f"{SEAT_NAMES[event.player]}家漂牌"
+        return tr("{seat}家漂牌").format(seat=SEAT_NAMES[event.player])
     if isinstance(event, LevelUp):
-        team = "东西" if event.team == 0 else "南北"
+        team = tr("东西") if event.team == 0 else tr("南北")
         if event.delta < 0:
-            return f"{team}方退回 {rank_value_label(event.new_level)}"
+            return tr("{team}方退回 {rank}").format(team=team, rank=rank_value_label(event.new_level))
         if event.delta == 0:
-            return f"{team}方级牌保持 {rank_value_label(event.new_level)}"
-        return f"{team}方升级至 {rank_value_label(event.new_level)}"
+            return tr("{team}方级牌保持 {rank}").format(team=team, rank=rank_value_label(event.new_level))
+        return tr("{team}方升级至 {rank}").format(team=team, rank=rank_value_label(event.new_level))
     if isinstance(event, GameOver):
         order = " > ".join(SEAT_NAMES[player] for player in event.finish_order)
-        return f"本局结束 · {order}"
+        return tr("本局结束 · {order}").format(order=order)
     return type(event).__name__
 
 
@@ -92,12 +93,12 @@ def replay_state_text(state: GameState) -> str:
         cards = " ".join(card_label(card, include_symbol=False) for card in top.cards)
         table = f"{pattern_type_label(top.type)} · {cards}"
     finish = " > ".join(SEAT_NAMES[player] for player in state.finish_order) or "--"
-    result = "本局进行中"
+    result = tr("本局进行中")
     if state.finished:
-        result = "比赛结束" if state.match_finished else "本局结束"
+        result = tr("比赛结束") if state.match_finished else tr("本局结束")
+    result = result[:1].upper() + result[1:]
     return (
-        f"{result} · 当前 {SEAT_NAMES[state.turn_index]}家 · 桌面 {table} · "
-        f"手牌 {hands} · 名次 {finish}"
+        tr("{result} · 当前 {seat}家 · 桌面 {table} · 手牌 {hands} · 名次 {finish}").format(result=result, seat=SEAT_NAMES[state.turn_index], table=table, hands=hands, finish=finish)
     )
 
 

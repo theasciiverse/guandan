@@ -24,6 +24,7 @@ from ..mcts.information_set import information_set_search as mcts_search
 from ..mcts.root_search import root_action_candidates, root_action_search
 from ..tactics import select_heuristic_action
 from .advanced import AdvancedStrategy
+from ...lang import tr
 
 DEFAULT_ITERATIONS = int(MCTS_CONFIG["iterations"])
 DEFAULT_UCB_C = float(MCTS_CONFIG["ucb_c"])
@@ -48,7 +49,7 @@ DEFAULT_URGENT_BLOCKING_WEIGHT = float(MCTS_CONFIG.get("urgent_blocking_weight",
 class ProfessionalStrategy:
     """职业 AI：配对隐藏世界上的根动作价值比较。"""
 
-    name = "职业"
+    name = tr("职业")
     difficulty = 3
     uses_stochastic_pass = False
 

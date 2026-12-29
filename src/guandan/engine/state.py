@@ -35,6 +35,7 @@ from .card import (
 from .deck import deal, make_deck, shuffle_deck
 from .events import Event, ShuffleDeal
 from .hand import Pattern, PatternType
+from ..lang import tr
 
 # 队伍：0=东-西（player 0 & 2），1=南-北（player 1 & 3）
 LEGACY_RULESET_VERSION = 1  # 旧局：过牌锁定至整墩结束
@@ -60,7 +61,7 @@ def is_teammate(a: int, b: int) -> bool:
 
 
 # 座位名
-SEAT_NAMES = ["东", "南", "西", "北"]
+SEAT_NAMES = [tr("东"), tr("南"), tr("西"), tr("北")]
 
 
 def next_seat_counterclockwise(player: int) -> int:

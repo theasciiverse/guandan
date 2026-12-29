@@ -12,6 +12,7 @@ from ..engine.card import Card
 from ..engine.hand import Pattern, PatternType, comparison_rank, effective_rank
 from ..engine.rules.patterns import detect_patterns, find_complete_pattern, straight_flush_patterns
 from .formatting import pattern_type_label, rank_value_label
+from ..lang import tr
 
 FOCUS_TYPES = (
     PatternType.FOUR_JOKERS,
@@ -64,16 +65,16 @@ class HandArrangement:
     @property
     def name(self) -> str:
         if self.kind == "pattern":
-            return "牌型·综合" if self.focus is None else f"{pattern_type_label(self.focus)}优先"
-        return {"rank": "点数理", "suit": "花色理", "count": "张数理"}[self.kind]
+            return tr("牌型·综合") if self.focus is None else tr("{kind}优先").format(kind=pattern_type_label(self.focus))
+        return {"rank": tr("点数理"), "suit": tr("花色理"), "count": tr("张数理")}[self.kind]
 
     @property
     def summary(self) -> str:
         if self.kind == "pattern":
             groups = sum(group.pattern is not None for group in self.groups)
             loose = sum(len(group.cards) for group in self.groups if group.pattern is None)
-            return f"{groups} 组牌型 · {loose} 张散牌"
-        return f"{len(self.groups)} 组"
+            return tr("{groups} 组牌型 · {loose} 张散牌").format(groups=groups, loose=loose)
+        return tr("{n_groups} 组").format(n_groups=len(self.groups))
 
     @property
     def group_starts(self) -> frozenset[int]:
@@ -258,7 +259,7 @@ def _layout_from_patterns(
         if remaining[card] > 0:
             loose.append(card)
             remaining[card] -= 1
-    groups.extend(HandGroup((card,), "散牌") for card in loose)
+    groups.extend(HandGroup((card,), tr("散牌")) for card in loose)
     return HandArrangement("pattern", tuple(groups), focus)
 
 
@@ -362,9 +363,9 @@ def _basic_layout(cards: Sequence[Card], kind: LayoutKind, level: int) -> HandAr
         if kind == "suit":
             label = group[0].suit.cn
         elif kind == "count":
-            label = f"{len(group)}张"
+            label = tr("{n_group}张").format(n_group=len(group))
         else:
-            label = group[0].short if group[0].is_joker else f"{rank_value_label(group[0].rank)}点"
+            label = group[0].short if group[0].is_joker else tr("{rank}点").format(rank=rank_value_label(group[0].rank))
         groups.append(HandGroup(tuple(group), label))
     return HandArrangement(kind, tuple(groups))
 
@@ -568,7 +569,7 @@ class HandOrganizer:
         if current is not None:
             return (*self._locked, *current.groups)
         if self._locked:
-            loose = tuple(HandGroup((card,), "散牌") for card in self._free_cards())
+            loose = tuple(HandGroup((card,), tr("散牌")) for card in self._free_cards())
             return (*self._locked, *loose)
         return ()
 
@@ -600,7 +601,7 @@ class HandOrganizer:
     def status(self) -> str:
         current = self.current
         layout = "" if current is None else f"{current.name} {self._index + 1}/{len(self._arrangements)}"
-        locked = f"已锁 {len(self._locked)} 组" if self._locked else ""
+        locked = tr("已锁 {n_locked} 组").format(n_locked=len(self._locked)) if self._locked else ""
         return " · ".join(part for part in (layout, locked) if part)
 
     def playable_group_at(self, index: int) -> tuple[int, int, HandGroup] | None:

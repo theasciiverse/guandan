@@ -4,12 +4,13 @@ from __future__ import annotations
 from ...engine.hand import Pattern
 from ...engine.state import GameState
 from ..tactics import select_heuristic_action
+from ...lang import tr
 
 
 class NoviceStrategy:
     """新手 AI：不记牌、不搜索，保留明显有用的炸弹。"""
 
-    name = "新手"
+    name = tr("新手")
     difficulty = 0
     uses_stochastic_pass = False
 
